@@ -104,23 +104,23 @@ The RADE concept evolved from a discussion between Jean-Marc Valin and David Row
 Figure \ref{fig:radae_block} compares a traditional digital speech over radio system to RADE.
 In conventional digital speech systems, the speech encoder extracts features like pitch, voicing, and short term spectrum, and quantises them to a fixed number of bits, e.g. 700 bits/s.  Forward Error Correction (FEC) adds extra bits to protect the encoded speech from bit errors.  The FEC encoded bit stream is then passed to a modulator that generates an analog signal we can send through a radio transmitter over the channel.  The demodulator takes the received signal, and converts it to a stream of bits.  Some of these bits will have errors, which the FEC decoder will attempt to correct.  Finally, the bits are converted back to vocoder features (De-quantised), and speech is synthesised.
 
-RADE takes a novel twist -- the Encoder converts vocoder features directly to Phase Shift Keyed (PSK) symbols.  It effectively combines quantisation, FEC coding, and modulation.  The RADE Decoder converts received PSK symbols back to features that are synthesised using the high quality FARGAN synthesis engine.  The RADE encoder, decoder, and FARGAN synthesiser are built using modern machine learning techniques, and have been trained using many examples of speech and HF channels to produce good quality speech even with the distortion of the HF radio channel.  Classical signal processing converts the PSK symbols to and from an OFDM signal (many narrow carriers sent in parallel), and handles house keeping tasks such as synchronisation.
+RADE takes a novel twist -- the Encoder converts vocoder features directly to Quadrature Amplitude Modulation (QAM) symbols.  It effectively combines quantisation, FEC coding, and modulation.  The RADE Decoder converts received QAM symbols back to features that are synthesised using the high quality FARGAN synthesis engine.  The RADE encoder, decoder, and FARGAN synthesiser are built using modern machine learning techniques, and have been trained using many examples of speech and HF channels to produce good quality speech even with the distortion of the HF radio channel.  Classical signal processing converts the QAM symbols to and from an OFDM signal (many narrow carriers sent in parallel), and handles house keeping tasks such as synchronisation.
 
 \begin{figure}[h]
-\caption{Constellation plot of RADE V2 Encoder PSK symbols.  Compared to traditional QPSK, the constellation looks like shaped noise.}
+\caption{Constellation plot of RADE V2 Encoder QAM symbols.  Compared to classical digital modulation, the constellation looks like shaped noise.}
 \label{fig:psk_scatter}
 \begin{center}
 \includegraphics[width=3.2in]{rade_v2_scatter.png}
 \end{center}
 \end{figure}
 
-As shown in Figure \ref{fig:psk_scatter} the PSK symbols from RADE are not discrete constellation points like traditional digital modems, instead they appear to be positioned at random.  This constellation was ``designed" by training.  Interestingly, there are no ``bits" anywhere in the RADE system.  The values from the feature extractor, PSK symbols, through to synthesis are floating point numbers.  The RADE signal can be seen as a form of sampled, analog PSK, built with a combination of machine learning and classical DSP techniques.
+As shown in Figure \ref{fig:psk_scatter} the QAM symbols from RADE are not discrete constellation points like traditional digital modems, instead they appear to be positioned at random.  This constellation was ``designed" by training.  Interestingly, there are no ``bits" anywhere in the RADE system.  The values from the feature extractor, QAM symbols, through to synthesis are floating point numbers.  The RADE signal can be seen as a form of sampled, analog QAM, built with a combination of machine learning and classical DSP techniques.
 
 \section{RADE V1 and V2}
 
 \textbf{RADE V1} (2024) was the first practical RADE waveform.  It uses 30 OFDM carriers, and has a typical 99\% power bandwidth of 2000 \si{Hz}\footnote{The RADE V1 99\% power bandwidth is set by the transmitter's SSB filter.}.
 
-\textbf{RADE V2} (2026) was developed using lessons learnt from V1.  The machine learning network has been trained to produce a narrow signal (820 \si{Hz} typical 99\% power bandwidth) with a low peak to average power ratio (PAPR), so it makes efficient use of your transmitter's power amplifier.  V2 has lower latency (40 \si{ms}) which gives faster PTT turn around.  It performs 3 \si{dB} better than V1 at low SNRs: 2 \si{dB} from better decoding at the receiver, and 1 \si{dB} from its lower PAPR, which puts more average power into the transmitted signal.
+\textbf{RADE V2} (2026) was developed using lessons learnt from V1.  The machine learning network has been trained to produce a narrow signal using 14 OFDM carriers (820 \si{Hz} typical 99\% power bandwidth) with a low peak to average power ratio (PAPR), so it makes efficient use of your transmitter's power amplifier.  V2 has lower latency (40 \si{ms}) which gives faster PTT turn around.  It performs 3 \si{dB} better than V1 at low SNRs: 2 \si{dB} from better decoding at the receiver, and 1 \si{dB} from its lower PAPR, which puts more average power into the transmitted signal.
 
 Your transmitter is limited by its peak power.  The Peak to Average Power Ratio (PAPR) sets how much average power you get from those peaks.  SSB speech has a high PAPR (7 to 10 \si{dB} even with a compressor), while RADE V2 is designed for just 3.5 \si{dB}.  Figure \ref{fig:avg_power} shows the result: from the same 100 \si{W} radio, RADE V2 delivers around 54 \si{W} average, two to four times that of compressed SSB, which means a stronger signal at the receiver.
 
@@ -132,7 +132,7 @@ Your transmitter is limited by its peak power.  The Peak to Average Power Ratio 
 \end{center}
 \end{figure}
 
-Both versions provide an end of over indication, an SNR estimate, and a way to send your callsign.  Table \ref{tab:v1_v2} summarises the main differences.
+Both versions provide an end of over indication, an SNR estimate, and an auxiliary text channel\footnote{A low rate, general purpose text channel, e.g. for your callsign, grid square or other station information.}.  Table \ref{tab:v1_v2} summarises the main differences.
 
 \begin{table}[htbp]
 \caption{Comparison of RADE V1 and V2.}
@@ -147,7 +147,7 @@ Both versions provide an end of over indication, an SNR estimate, and a way to s
  Algorithmic latency & 120 \si{ms} & 40 \si{ms} \\
  Lowest usable SNR (no fading / fading) & -3 / 0 \si{dB} & -5 / -2 \si{dB} \\
  Frequency offset range & $\pm 50$ \si{Hz} & $\pm 32$ \si{Hz} \\
- Callsign/Text & Sent at the end of the over & Streamed during the over \\
+ Auxiliary text & Sent at the end of the over & Sent during the over \\
  \hline
 \end{tabular}
 \end{table}
@@ -268,7 +268,7 @@ Tables \ref{tab:v1_params} and \ref{tab:v2_params} summarise the RADE V1 and V2 
  \hline
  Audio Bandwidth & 100-7900 Hz \\
  RF Bandwidth & 2000 Hz & 99\% power bandwidth, typical \\
- Modulation & OFDM & Discrete time, continuously valued PSK symbols \\
+ Modulation & OFDM & Discrete time, continuously valued QAM symbols \\
  Frame size & 120 ms & Algorithmic latency \\
  Vocoder & FARGAN & High quality ML vocoder \\
  Number of Subcarriers & 30 \\
@@ -284,7 +284,7 @@ Tables \ref{tab:v1_params} and \ref{tab:v2_params} summarise the RADE V1 and V2 
  Mean acquisition time & $<$ 1.5 s & 0 dB SNR MPP channel \\
  Acquisition frequency range & $\pm 50$ Hz \\
  Acquisition co-channel interference tolerance & -3 dBC & Interfering sine wave level for $<$ 2s mean acquisition time \\
- Callsign/text & Yes & Sent in the end of over frame, which is also the end of over indication \\
+ Auxiliary text & Yes & Sent after the speech in the end of over frame (also the end of over indication), as QPSK symbols \\
  SNR measurement & Yes \\
 \hline
 \end{tabular}
@@ -300,7 +300,7 @@ Tables \ref{tab:v1_params} and \ref{tab:v2_params} summarise the RADE V1 and V2 
  \hline
  Audio Bandwidth & 100-7900 Hz \\
  RF Bandwidth & 820 Hz & 99\% power bandwidth, typical, 10 Hz RBW (see FreeDV-060) \\
- Modulation & OFDM & Discrete time, continuously valued PSK symbols, no pilot symbols \\
+ Modulation & OFDM & Discrete time, continuously valued QAM symbols, no pilot symbols \\
  Frame size & 40 ms & Algorithmic latency \\
  Vocoder & FARGAN & High quality ML vocoder \\
  Number of Subcarriers & 14 \\
@@ -315,7 +315,7 @@ Tables \ref{tab:v1_params} and \ref{tab:v2_params} summarise the RADE V1 and V2 
  Acquisition frequency range & $\pm 32$ Hz & Offsets of $\pm 32$ to $\pm 94$ Hz are detected and sync is blocked, with a mistune indication \\
  Sample clock offset & $\pm 125$ ppm & No significant loss; syncs and decodes at $\pm 250$ ppm \\
  End of over & Yes & Reliable at moderate to high SNRs \\
- Auxiliary text channel & 25 bits/s & Used for callsign (streaming text) \\
+ Auxiliary text & 25 bits/s & Sent during the over, encoded together with the speech (no separate data carriers or symbols) \\
  SNR measurement & Yes & 1.5 dB RMS error over -5 to +5 dB \\
 \hline
 \end{tabular}
