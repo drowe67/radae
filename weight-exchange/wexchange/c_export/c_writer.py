@@ -38,7 +38,9 @@ class CWriter:
                  create_state_struct=False,
                  enable_binary_blob=True,
                  model_struct_name="Model",
-                 nnet_header="nnet.h"):
+                 nnet_header="nnet.h",
+                 include_config_unconditionally=False,
+                 keep_float_weights=False):
         """
         Writer class for creating source and header files for weight exports to C
 
@@ -64,7 +66,16 @@ class CWriter:
             name used for the model struct type; only relevant when enable_binary_blob is True; defaults to "Model"
 
         nnet_header: str, optional
-            name of header nnet header file; defaults to nnet.h
+            name of header nnet header file; defaults to nnet.h. If None, the header
+            doesn't include it (e.g. a header that only has #defines)
+
+        include_config_unconditionally: bool, optional
+            if True, the source includes config.h without checking HAVE_CONFIG_H; defaults to False
+
+        keep_float_weights: bool, optional
+            if True, the source undefines DISABLE_DEBUG_FLOAT after including config.h, so the
+            float copies of quantised layers are kept (and used) even when config.h sets it;
+            defaults to False
 
         """
 
@@ -95,23 +106,27 @@ f'''
 #ifndef {self.header_guard}
 #define {self.header_guard}
 
-#include "{nnet_header}"
-
 '''
         )
+        if nnet_header is not None:
+            self.header.write(f'#include "{nnet_header}"\n\n')
 
         if not self.header_only:
             self.source = open(filename_without_extension + ".c", "w")
             if message is not None:
                 self.source.write(f"/* {message} */\n\n")
 
-            self.source.write(
-f"""
-#ifdef HAVE_CONFIG_H
-#include "config.h"
-#endif
-
+            if include_config_unconditionally:
+                self.source.write('\n#include "config.h"\n')
+            else:
+                self.source.write('\n#ifdef HAVE_CONFIG_H\n#include "config.h"\n#endif\n')
+            if keep_float_weights:
+                self.source.write(
+"""/* Keep the float weights: Opus's config.h sets DISABLE_DEBUG_FLOAT, which would
+   leave only the int8 copies of the quantised layers. */
+#undef DISABLE_DEBUG_FLOAT
 """)
+            self.source.write('\n')
             self.source.write(f'#include "{header_name}"\n\n')
 
 

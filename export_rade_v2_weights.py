@@ -49,14 +49,19 @@ def c_export(args, model, frame_sync_nn):
 
     message = f"Auto generated from checkpoint {os.path.basename(args.checkpoint)}"
 
+    # rade_c includes Opus's config.h unconditionally, but keeps the float weights
     enc_writer      = CWriter(os.path.join(args.output_dir, "rade_enc_v2_data"),
-                              message=message, model_struct_name='RADEEncV2')
+                              message=message, model_struct_name='RADEEncV2',
+                              include_config_unconditionally=True, keep_float_weights=True)
     dec_writer      = CWriter(os.path.join(args.output_dir, "rade_dec_v2_data"),
-                              message=message, model_struct_name='RADEDecV2')
+                              message=message, model_struct_name='RADEDecV2',
+                              include_config_unconditionally=True, keep_float_weights=True)
     sync_writer     = CWriter(os.path.join(args.output_dir, "rade_sync_data"),
-                              message=message, model_struct_name='RADESync')
+                              message=message, model_struct_name='RADESync',
+                              include_config_unconditionally=True, keep_float_weights=True)
     constants_writer = CWriter(os.path.join(args.output_dir, "rade_v2_constants"),
-                               message=message, header_only=True, enable_binary_blob=False)
+                               message=message, header_only=True, enable_binary_blob=False,
+                               nnet_header=None)
 
     # common includes for enc/dec/sync writers
     for writer in [enc_writer, dec_writer, sync_writer]:

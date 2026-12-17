@@ -55,10 +55,14 @@ def c_export(args, model):
 
     message = f"Auto generated from checkpoint {os.path.basename(args.checkpoint)}"
 
-    enc_writer = CWriter(os.path.join(args.output_dir, "rade_enc_data"), message=message, model_struct_name='RADEEnc')
-    dec_writer = CWriter(os.path.join(args.output_dir, "rade_dec_data"), message=message, model_struct_name='RADEDec')
+    # rade_c includes Opus's config.h unconditionally, but keeps the float weights
+    enc_writer = CWriter(os.path.join(args.output_dir, "rade_enc_data"), message=message, model_struct_name='RADEEnc',
+                         include_config_unconditionally=True, keep_float_weights=True)
+    dec_writer = CWriter(os.path.join(args.output_dir, "rade_dec_data"), message=message, model_struct_name='RADEDec',
+                         include_config_unconditionally=True, keep_float_weights=True)
     #stats_writer = CWriter(os.path.join(args.output_dir, "rade_stats_data"), message=message, enable_binary_blob=False)
-    constants_writer = CWriter(os.path.join(args.output_dir, "rade_constants"), message=message, header_only=True, enable_binary_blob=False)
+    constants_writer = CWriter(os.path.join(args.output_dir, "rade_constants"), message=message, header_only=True,
+                               enable_binary_blob=False, nnet_header=None)
 
     # some custom includes
     for writer in [enc_writer, dec_writer]:
@@ -218,11 +222,11 @@ if __name__ == "__main__":
     os.makedirs(args.output_dir, exist_ok=True)
 
     # load model from checkpoint
-    checkpoint = torch.load(args.checkpoint, map_location='cpu')
+    checkpoint = torch.load(args.checkpoint, map_location='cpu', weights_only=True)
     # Note only a few parms required to extract weights for core encoder/decoder.  The weights are not affected
     # by the "bottleneck" and rate Rs or rate Fs operation. For example this script can be used for model05 and model19_check3
     model = RADAE(num_features, args.latent_dim, EbNodB=100)
-    model.load_state_dict(checkpoint['state_dict'], strict=False, weights_only=True)
+    model.load_state_dict(checkpoint['state_dict'], strict=False)
 
     def _remove_weight_norm(m):
         try:
