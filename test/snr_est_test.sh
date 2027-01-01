@@ -39,7 +39,7 @@ done
 if [ "$channel" = "mpp" ]; then
     chan_args="--g_file g_mpp.f32"
 elif [ "$channel" = "mpg" ]; then
-    chan_args="--g_file g_mpg.f32"
+    chan_args="--g_file g_mpg.f32 --multipath_delay 0.0005"
 elif [ "$channel" = "awgn" ]; then
     chan_args=""
 else

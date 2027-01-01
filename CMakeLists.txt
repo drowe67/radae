@@ -47,6 +47,13 @@ enable_testing()
 add_test(NAME inference_model5
          COMMAND sh -c "cd ${CMAKE_SOURCE_DIR}; ./inference.sh model05/checkpoints/checkpoint_epoch_100.pth wav/brian_g8sez.wav /dev/null --EbNodB 10")
 
+# --multipath_delay must reach the rate Fs multipath model, 4ms (MPD) is 32 samples at Fs=8000
+add_test(NAME inference_multipath_delay
+         COMMAND sh -c "cd ${CMAKE_SOURCE_DIR}; test/make_g.sh; \
+                        ./inference.sh 250725/checkpoints/checkpoint_epoch_200.pth wav/brian_g8sez.wav /dev/null \
+                        --rate_Fs --latent-dim 56 --peak --cp 0.004 --auxdata --w1_dec 128 --g_file g_mpd.f32 --multipath_delay 0.004")
+         set_tests_properties(inference_multipath_delay PROPERTIES PASS_REGULAR_EXPRESSION "Multipath delay: 4.00 ms 32 samples")
+
 # Vanilla tests of model 17 & 18, just to confirm they're working
 add_test(NAME inference_model17
          COMMAND sh -c "cd ${CMAKE_SOURCE_DIR}; \
@@ -177,23 +184,25 @@ add_test(NAME acq_mpp
                        set_tests_properties(acq_mpp PROPERTIES PASS_REGULAR_EXPRESSION "PASS")
 
 # 0dB SNR MPG (slow fading to simulate quasi-stationary notches)
+# Note: MPG Doppler, but 2ms (MPP) path delay rather than 0.5ms
 add_test(NAME acq_mpg
         COMMAND sh -c "cd ${CMAKE_SOURCE_DIR}; F_OFF=40; \
                        test/make_g.sh; \
                        ./inference.sh model17/checkpoints/checkpoint_epoch_100.pth wav/all.wav /dev/null \
                        --rate_Fs --pilots --pilot_eq --eq_ls --cp 0.004 --bottleneck 3 \
-                       --EbNodB 3 --freq_offset $F_OFF --g_file g_mpg.f32 --write_rx rx.f32; \
+                       --EbNodB 3 --freq_offset $F_OFF --g_file g_mpg.f32 --multipath_delay 0.002 --write_rx rx.f32; \
                        ./rx.sh model17/checkpoints/checkpoint_epoch_100.pth rx.f32 /dev/null --pilots --pilot_eq \
                        --bottleneck 3 --cp 0.004 --acq_test --fmax_target $F_OFF --acq_time_target 1.5")
                        set_tests_properties(acq_mpg PROPERTIES PASS_REGULAR_EXPRESSION "PASS")
 
 # 3dB SNR MPD (very fast fading, we expect reduced perf, so raise SNR)
+# Note: MPD Doppler, but 2ms (MPP) path delay rather than 4ms, as the rx.py --acq_test timing window is 2.5ms
 add_test(NAME acq_mpd
         COMMAND sh -c "cd ${CMAKE_SOURCE_DIR}; F_OFF=-34.5; \
                        test/make_g.sh; \
                        ./inference.sh model17/checkpoints/checkpoint_epoch_100.pth wav/all.wav /dev/null \
                        --rate_Fs --pilots --pilot_eq --eq_ls --cp 0.004 --bottleneck 3 \
-                       --EbNodB 6 --freq_offset $F_OFF --g_file g_mpd.f32 --write_rx rx.f32; \
+                       --EbNodB 6 --freq_offset $F_OFF --g_file g_mpd.f32 --multipath_delay 0.002 --write_rx rx.f32; \
                        ./rx.sh model17/checkpoints/checkpoint_epoch_100.pth rx.f32 /dev/null --pilots --pilot_eq \
                        --bottleneck 3 --cp 0.004 --acq_test --fmax_target $F_OFF --acq_time_target 1.5")
                        set_tests_properties(acq_mpd PROPERTIES PASS_REGULAR_EXPRESSION "PASS")
@@ -318,19 +327,20 @@ add_test(NAME radae_rx_mpg
                        test/make_g.sh; \
                        ./inference.sh model19_check3/checkpoints/checkpoint_epoch_100.pth wav/all.wav /dev/null \
                        --rate_Fs --pilots --pilot_eq --eq_ls --cp 0.004 --bottleneck 3 --time_offset -16 \
-                       --EbNodB 3 --freq_offset -11 --g_file g_mpg.f32 --write_rx rx.f32 \
+                       --EbNodB 3 --freq_offset -11 --g_file g_mpg.f32 --multipath_delay 0.002 --write_rx rx.f32 \
                        --prepend_noise 1 --append_noise 3 --end_of_over --auxdata --correct_freq_offset; \
                        cat rx.f32 | python3 radae_rxe.py --model model19_check3/checkpoints/checkpoint_epoch_100.pth -v 2 --disable_unsync 5.0 > features_rx_out.f32; \
                        python3 loss.py features_in.f32 features_rx_out.f32 --loss 0.3 --clip_end 300")
                        set_tests_properties(radae_rx_mpg PROPERTIES PASS_REGULAR_EXPRESSION "PASS")
 
 # SNR=3dB MPD, nasty channel that is fast fading but generally high SNR - so mission here is "don't break" rather than low SNR
+# Note: MPD Doppler, but 2ms (MPP) path delay rather than 4ms, V1 does not meet the loss target at 4ms
 add_test(NAME radae_rx_mpd
         COMMAND sh -c "cd ${CMAKE_SOURCE_DIR}; \
                        test/make_g.sh; \
                        ./inference.sh model19_check3/checkpoints/checkpoint_epoch_100.pth wav/all.wav /dev/null \
                        --rate_Fs --pilots --pilot_eq --eq_ls --cp 0.004 --bottleneck 3 --time_offset -16 \
-                       --EbNodB 6 --freq_offset -28 --g_file g_mpd.f32 --write_rx rx.f32 \
+                       --EbNodB 6 --freq_offset -28 --g_file g_mpd.f32 --multipath_delay 0.002 --write_rx rx.f32 \
                        --prepend_noise 1 --append_noise 3 --end_of_over --auxdata --correct_freq_offset; \
                        cat rx.f32 | python3 radae_rxe.py --model model19_check3/checkpoints/checkpoint_epoch_100.pth -v 2 > features_rx_out.f32; \
                        python3 loss.py features_in.f32 features_rx_out.f32 --loss 0.3 --clip_end 300")

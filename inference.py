@@ -54,6 +54,7 @@ parser.add_argument('--ber_test', action='store_true', help='send random PSK bit
 parser.add_argument('--h_file', type=str, default="", help='path to rate Rs multipath samples, rate Rs time steps by Nc carriers .f32 format')
 parser.add_argument('--h_complex', action='store_true', help='use complex64 format samples in h_file (default mag only float32)')
 parser.add_argument('--g_file', type=str, default="", help='path to rate Fs Doppler spread samples, ...G1G2G1G2... .f32 format')
+parser.add_argument('--multipath_delay', type=float, default=0.002, help='delay in seconds between the two paths of the --g_file multipath model, this is not stored in the g_file so must match the channel: mpg 0.0005, mpp 0.002, mpd 0.004 (default 0.002)')
 parser.add_argument('--g_offset', type=float, default=0.0, help='start this many seconds into the g_file to shift fade position (default 0)')
 parser.add_argument('--rate_Fs', action='store_true', help='rate Fs simulation (default rate Rs)')
 parser.add_argument('--write_rx', type=str, default="", help='path to output file of rate Fs rx samples in ..IQIQ...f32 format')
@@ -111,7 +112,7 @@ if args.auxdata:
     num_features += 1
 
 # load model from a checkpoint file
-model = RADAE(num_features, latent_dim, args.EbNodB, ber_test=args.ber_test, rate_Fs=args.rate_Fs, 
+model = RADAE(num_features, latent_dim, args.EbNodB, multipath_delay=args.multipath_delay, ber_test=args.ber_test, rate_Fs=args.rate_Fs, 
               phase_offset=args.phase_offset, freq_offset=args.freq_offset, df_dt=args.df_dt,
               gain=args.gain, pilots=args.pilots, pilot_eq=args.pilot_eq, eq_mean6 = not args.eq_ls,
               cyclic_prefix = args.cp, time_offset=args.time_offset, coarse_mag=args.coarse_mag, 
@@ -184,6 +185,7 @@ if args.g_file:
       quit()
    G = G[:,:num_timesteps_at_rate_Fs,:]
    G = torch.tensor(G)
+   print(f"Multipath delay: {1E3*model.d_samples/model.Fs:4.2f} ms {model.d_samples:d} samples")
 
 
 if __name__ == '__main__':
