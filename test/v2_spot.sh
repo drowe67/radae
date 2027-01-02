@@ -17,6 +17,7 @@ function print_help {
     echo "  for example:"
     echo "       ./test/v2_spot.sh "
     echo "       ./test/v2_spot.sh --g_file g_mpp.f32 --EbNodB 6 "
+    echo "       ./test/v2_spot.sh --g_file g_mpd.f32 --multipath_delay 0.004 --EbNodB 10"
     echo "       ./test/v2_spot.sh "
     echo "       ./test/v2_spot.sh --EbNodB 1 --gain 0.1 --agc"
     echo
@@ -28,6 +29,8 @@ g_file=""
 a_g_file=""
 g_offset=""
 a_g_offset="" 
+multipath_delay=""
+a_multipath_delay=""
 EbNodB=""
 a_EbNodB_value=""
 a_prepend_noise=1
@@ -110,6 +113,12 @@ case $key in
         shift
         shift
     ;;
+    --multipath_delay)
+        multipath_delay="--multipath_delay"
+        a_multipath_delay=$2
+        shift
+        shift
+    ;;
     --wav)
         wav=$2
         shift
@@ -133,13 +142,13 @@ if [ "$prepend_signal2" -eq 1 ]; then
     ./inference.sh 250725/checkpoints/checkpoint_epoch_200.pth wav/brian_g8sez.wav /dev/null --rate_Fs --latent-dim 56 \
     --peak --cp 0.004 --time_offset -16 --correct_time_offset -16 --auxdata --w1_dec 128 --write_rx brian_rx.f32 \
     --prepend_noise 1.0 --freq_offset -25 --correct_freq_offset \
-    $g_file $a_g_file $EbNodB $a_EbNodB_value $sine_amp $a_sine_amp $sine_freq $a_sine_freq $ssb_filt
+    $g_file $a_g_file $EbNodB $a_EbNodB_value $sine_amp $a_sine_amp $sine_freq $a_sine_freq $ssb_filt $multipath_delay $a_multipath_delay
 fi
 
 ./inference.sh 250725/checkpoints/checkpoint_epoch_200.pth ${wav} /dev/null --rate_Fs --latent-dim 56 \
 --peak --cp 0.004 --time_offset -16 --correct_time_offset -16 --auxdata --w1_dec 128 --write_rx 250725_rx.f32 \
 --prepend_noise $a_prepend_noise --append_noise 2 --freq_offset 25 --correct_freq_offset $eoo $df_dt $a_df_dt \
-$g_file $a_g_file $EbNodB $a_EbNodB_value $sine_amp $a_sine_amp $sine_freq $a_sine_freq $ssb_bpf $g_offset $a_g_offset
+$g_file $a_g_file $EbNodB $a_EbNodB_value $sine_amp $a_sine_amp $sine_freq $a_sine_freq $ssb_bpf $g_offset $a_g_offset $multipath_delay $a_multipath_delay
 
 # we do the pre-pending here so features_out.f32 is from all.wav
 if [ "$prepend_signal2" -eq 1 ]; then
